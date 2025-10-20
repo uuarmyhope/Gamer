@@ -1,0 +1,178 @@
+  <!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Jogo com Game Over</title>
+<style> 
+canvas  {  
+border: 2px solid  rgb(0, 0, 0);
+background: #b1a6a6;
+display: block;
+margin: auto;
+}
+body {
+text-align: center;
+font-family: Arial, sans-serif;
+}
+ #gameOver {
+font-size: 28px;
+font-weight: bold;
+color: rgb(38, 0, 255);
+display: none;
+}
+</style>
+</head>
+<body>
+<h2>Pontuação: <span id="score">0</span></h2>
+<div id="gameOver">Perdeu vacilão! </div>
+<canvas id="gameCanvas" width="500" height="400"></canvas>
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const scoreElement = document.getElementById("score");
+const gameOverText = document.getElementById("gameOver");
+// Personagem
+let player = {
+x: 230,
+y: 350,
+width: 40,
+height: 40,
+color: "blue",
+speed: 5
+};
+// Listas
+let bullets = [];
+let enemies = [];
+// Controle de pontuação
+let score = 0;
+let gameOver = false;
+// Teclas pressionadas
+let keys = {};
+
+window.addEventListener("keydown", function(e) {
+keys[e.key] = true;
+if (e.key === " " && !gameOver) {
+shoot();
+}
+});
+window.addEventListener("keyup", function(e) {
+keys[e.key] = false;
+});
+// Função de atirar
+function shoot() {
+let bullet = {
+x: player.x + player.width / 2 - 3,
+y: player.y,
+width: 6,
+height: 15,
+color: "red",
+speed: 7
+};
+bullets.push(bullet);
+}
+// Criar inimigos
+function spawnEnemy() {
+if (gameOver) return; // não cria inimigos após game over
+let enemy = {
+x: Math.random() * (canvas.width - 40),
+y: -40,
+width: 40,
+height: 40,
+color: "green",
+speed: 2 + Math.random() * 3
+};
+enemies.push(enemy);
+}
+setInterval(spawnEnemy, 2000); // Cria inimigo a cada 2s
+// Colisão retângulo-retângulo
+function isColliding(a, b) {
+return (
+a.x < b.x + b.width &&
+a.x + a.width > b.x &&
+a.y < b.y + b.height &&
+a.y + a.height > b.y
+);
+}
+// Atualizar posição
+function update() {
+if (gameOver) return;
+if (keys["ArrowUp"]) player.y -= player.speed;
+if (keys["ArrowDown"]) player.y += player.speed;
+if (keys["ArrowLeft"]) player.x -= player.speed;
+if (keys["ArrowRight"]) player.x += player.speed;
+// Impedir sair da tela
+if (player.x < 0) player.x = 0;
+
+if (player.y < 0) player.y = 0;
+if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+if (player.y + player.height > canvas.height) player.y = canvas.height - player.height;
+// Atualizar tiros
+for (let i = 0; i < bullets.length; i++) {
+bullets[i].y -= bullets[i].speed;
+if (bullets[i].y + bullets[i].height < 0) {
+bullets.splice(i, 1);
+i--;
+}
+}
+// Atualizar inimigos
+for (let i = 0; i < enemies.length; i++) {
+enemies[i].y += enemies[i].speed;
+// Se inimigo sair da tela -> remove
+if (enemies[i].y > canvas.height) {
+enemies.splice(i, 1);
+i--;
+}
+}
+// Colisão tiros com inimigos
+for (let i = 0; i < bullets.length; i++) {
+for (let j = 0; j < enemies.length; j++) {
+if (isColliding(bullets[i], enemies[j])) {
+bullets.splice(i, 1);
+enemies.splice(j, 1);
+score += 10;
+scoreElement.textContent = score;
+i--;
+break;
+}
+}
+}
+// Colisão inimigos com jogador
+for (let j = 0; j < enemies.length; j++) {
+if (isColliding(player, enemies[j])) {
+endGame();
+}
+}
+}
+// Fim do jogo
+function endGame() {
+gameOver = true;
+gameOverText.style.display = "block";
+}
+// Desenhar
+function draw() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+// Jogador
+ctx.fillStyle = player.color;
+ctx.fillRect(player.x, player.y, player.width, player.height);
+// Tiros
+
+bullets.forEach(bullet => {
+ctx.fillStyle = bullet.color;
+ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+});
+// Inimigos
+enemies.forEach(enemy => {
+ctx.fillStyle = enemy.color;
+ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+});
+}
+// Loop
+function gameLoop() {
+update();
+draw();
+if (!gameOver) requestAnimationFrame(gameLoop);
+}
+gameLoop();
+</script>
+</body>
+</html>

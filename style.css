@@ -1,0 +1,20 @@
+ canvas {
+  border: 2px solid black;
+  background: #eee;
+  display: block;
+  margin: auto;
+}
+
+body {
+  text-align: center;
+  font-family: Arial, sans-serif;
+}
+
+#gameOver {
+  font-size: 28px;
+  font-weight: bold;
+  color: red;
+  display: none;
+}
+
+
